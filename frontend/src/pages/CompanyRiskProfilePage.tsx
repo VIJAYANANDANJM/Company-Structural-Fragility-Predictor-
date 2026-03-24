@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { RiskCategoryBadge } from '../components/RiskCategoryBadge'
 import { DashboardCard } from '../components/DashboardCard'
 import { RiskGauge } from '../components/RiskGauge'
@@ -110,6 +110,8 @@ function CustomTooltip({ active, payload, label }: any) {
 
 export function CompanyRiskProfilePage() {
   const { companyName } = useParams<{ companyName: string }>()
+  const [searchParams] = useSearchParams()
+  const quarterParam = searchParams.get('quarter') || ''
   const [profile, setProfile] = useState<CompanyProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -119,7 +121,8 @@ export function CompanyRiskProfilePage() {
     if (!companyName) return
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/companies/${encodeURIComponent(companyName)}`)
+    const qp = quarterParam ? `?quarter=${encodeURIComponent(quarterParam)}` : ''
+    fetch(`${API_BASE}/api/companies/${encodeURIComponent(companyName)}${qp}`)
       .then((res) => {
         if (!res.ok) {
           if (res.status === 404) return res.json().then((b) => { throw new Error(b.message || 'Company not found') })
@@ -130,7 +133,7 @@ export function CompanyRiskProfilePage() {
       .then((data: CompanyProfile) => setProfile(data))
       .catch((e) => setError(e instanceof Error ? e.message : 'Unexpected error'))
       .finally(() => setLoading(false))
-  }, [companyName])
+  }, [companyName, quarterParam])
 
   const probabilityHistory = profile ? profile.probabilityHistory : []
   const financialIndicatorHistory = profile ? profile.financialIndicatorHistory : []

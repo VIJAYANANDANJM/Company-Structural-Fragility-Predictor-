@@ -9,7 +9,7 @@ type Props = {
   hideCompany?: boolean // Useful for Company Analytics page where it's locked to one company
 }
 
-const RISK_TIERS = ['Low Risk', 'Medium Risk', 'High Risk', 'Severe Risk']
+const RISK_TIERS = ['Very Safe', 'Low Risk', 'Medium Risk', 'High Risk', 'Severe Risk']
 
 export function FilterPanel({ availableCompanies = [], availableQuarters = [], hideCompany = false }: Props) {
   const { filters, setFilters, clearFilters } = useFilters()

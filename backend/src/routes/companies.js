@@ -153,11 +153,15 @@ router.get('/api/companies/:companyName', async (req, res) => {
       return point;
     });
 
-    const latestQuarter = sortedQuarters[sortedQuarters.length - 1];
-    const latestEntry = latestQuarter ? byQuarter.get(latestQuarter) : null;
-    const latestProbability = latestEntry?.probability ?? null;
-    const latestLabel = latestEntry?.predictedLabel ?? (latestProbability != null && latestProbability >= 0.5 ? 1 : 0);
-    const latestRowForRisk = latestEntry?.row ?? companyRows[companyRows.length - 1];
+    // Support ?quarter= query param to show a specific quarter instead of the latest
+    const requestedQuarter = req.query.quarter ? String(req.query.quarter).trim() : null;
+    const targetQuarter = requestedQuarter && byQuarter.has(requestedQuarter)
+      ? requestedQuarter
+      : sortedQuarters[sortedQuarters.length - 1];
+    const targetEntry = targetQuarter ? byQuarter.get(targetQuarter) : null;
+    const latestProbability = targetEntry?.probability ?? null;
+    const latestLabel = targetEntry?.predictedLabel ?? (latestProbability != null && latestProbability >= 0.5 ? 1 : 0);
+    const latestRowForRisk = targetEntry?.row ?? companyRows[companyRows.length - 1];
     const riskCategoryCol = findColumn(Object.keys(latestRowForRisk || {}), 'risk_category');
     const riskCategory =
       riskCategoryCol && latestRowForRisk && String(latestRowForRisk[riskCategoryCol] ?? '').trim()
@@ -165,7 +169,7 @@ router.get('/api/companies/:companyName', async (req, res) => {
         : getRiskCategory(latestProbability);
     const isHighRisk = latestLabel === 1;
 
-    const latestRow = latestEntry?.row ?? companyRows[companyRows.length - 1];
+    const latestRow = targetEntry?.row ?? companyRows[companyRows.length - 1];
     const featureLabels = {
       X1: 'Working capital / Assets',
       X2: 'Retained earnings / Assets',
@@ -238,7 +242,7 @@ router.get('/api/companies/:companyName', async (req, res) => {
     res.json({
       companyName,
       latest: {
-        quarter: latestQuarter ?? null,
+        quarter: targetQuarter ?? null,
         probability: latestProbability,
         riskCategory,
         isHighRisk,
